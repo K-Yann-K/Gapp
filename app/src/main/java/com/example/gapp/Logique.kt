@@ -12,8 +12,11 @@ data class Virement(
     val id: String = UUID.randomUUID().toString(),
 )
 
-fun calculerPart(total: Int, nbPersonnes: Int): Int{
-    return total / nbPersonnes
+fun calculerPart(total: Int, nbPersonnes: Int): Int {
+    if ( nbPersonnes != 0 ){
+        return total / nbPersonnes
+    }
+    return 0
 }
 
 fun afficherPart(prenom: String, part: Int){
