@@ -12,9 +12,17 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
 
     private val repository = VirementsRepository(application)
 
-    val loyer = 1050
-    val participants = listOf("Thomas", "Aliya")
-    val part: Int get() = calculerPart(loyer, participants.size)
+    val loyer: StateFlow<Int> = repository.loyer.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = 0,
+    )
+
+    val participants: StateFlow<List<String>> = repository.participants.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
 
     val virements: StateFlow<List<Virement>> = repository.virements.stateIn(
         scope = viewModelScope,
@@ -22,9 +30,10 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         initialValue = emptyList(),
     )
 
-    fun messagesPour(liste: List<Virement>): List<String> =
-        participants.map { prenom -> messageVersement(prenom, totalPour(prenom, liste), part) }
-
+    fun messagesPour(liste: List<Virement>, participants: List<String>, loyer: Int): List<String> {
+        val part = calculerPart(loyer, participants.size)
+        return participants.map { prenom -> messageVersement(prenom, totalPour(prenom, liste), part) }
+    }
     fun ajouter(virement: Virement) {
         viewModelScope.launch {
             repository.enregistrer(virements.value + virement)
@@ -35,5 +44,27 @@ class BudgetViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             repository.enregistrer(virements.value.filter { it.id != id })
         }
+    }
+
+    fun changerLoyer(montant: Int) {
+        if (montant <= 0) return
+        viewModelScope.launch {
+            repository.enregistrerLoyer(montant)
+        }
+    }
+
+    fun ajouterParticipant(prenom: String) {
+        val nom = prenom.trim()
+        if (nom.isBlank() || nom in participants.value) return
+        viewModelScope.launch {
+            repository.enregistrerParticipants(participants.value + nom)
+        }
+    }
+
+    fun supprimerParticipant(prenom: String) {
+        viewModelScope.launch {
+            repository.enregistrerParticipants(participants.value.filter { it != prenom })
+        }
+     
     }
 }
