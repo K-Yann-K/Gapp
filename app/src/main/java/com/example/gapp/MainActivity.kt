@@ -47,11 +47,12 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun AppBudget(modifier: Modifier = Modifier, vm: BudgetViewModel = viewModel()) {
+    val virements by vm.virements.collectAsStateWithLifecycle()
 
     EcranBudget(
         loyer = vm.loyer,
-        messages = vm.messages,
-        virements = vm.virements,
+        messages = vm.messagesPour(virements),
+        virements = virements,
         onAjouter = vm::ajouter,
         onSupprimer = vm::supprimer,
         modifier = modifier,
