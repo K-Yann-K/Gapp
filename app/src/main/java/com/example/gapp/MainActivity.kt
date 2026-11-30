@@ -1,6 +1,5 @@
 package com.example.gapp
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -48,10 +46,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppBudget(modifier: Modifier = Modifier, vm: BudgetViewModel = viewModel()) {
     val virements by vm.virements.collectAsStateWithLifecycle()
+    val loyer by vm.loyer.collectAsStateWithLifecycle()
+    val participants by vm.participants.collectAsStateWithLifecycle()
 
     EcranBudget(
-        loyer = vm.loyer,
-        messages = vm.messagesPour(virements),
+        loyer = loyer,
+        messages = vm.messagesPour(virements, participants, loyer),
         virements = virements,
         onAjouter = vm::ajouter,
         onSupprimer = vm::supprimer,
