@@ -1,20 +1,39 @@
 package com.example.gapp
 
-import androidx.compose.runtime.toMutableStateList
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-class BudgetViewModel : ViewModel() {
+class BudgetViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repository = VirementsRepository(application)
 
     val loyer = 1050
     val participants = listOf("Thomas", "Aliya")
-
-    private val _virements = virementsDeDepart.toMutableStateList()
-    val virements: List<Virement> get() = _virements
-
     val part: Int get() = calculerPart(loyer, participants.size)
 
-    val messages: List<String> get() = participants.map { prenom -> messageVersement(prenom, totalPour(prenom, virements), part) } // TODO : participants.map { ... }
+    val virements: StateFlow<List<Virement>> = repository.virements.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList(),
+    )
 
-    fun ajouter(virement: Virement) { _virements.add(virement) }
-    fun supprimer(id: String) { _virements.removeAll { it.id == id } }
+    fun messagesPour(liste: List<Virement>): List<String> =
+        participants.map { prenom -> messageVersement(prenom, totalPour(prenom, liste), part) }
+
+    fun ajouter(virement: Virement) {
+        viewModelScope.launch {
+            repository.enregistrer(virements.value + virement)
+        }
+    }
+
+    fun supprimer(id: String) {
+        viewModelScope.launch {
+            repository.enregistrer(virements.value.filter { it.id != id })
+        }
+    }
 }
